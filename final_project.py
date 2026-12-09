@@ -1,7 +1,7 @@
 # ------------- Decision Making (Nathan) -------------
 class Task:
     """Mock task class"""
-    def init__(self,name,description,progress=False):
+    def __init__(self,name,description,progress=False):
         self.name=name
         self.description=description
         self.progress=progress
@@ -10,13 +10,13 @@ class NPC:
     """Mock NPC class"""
     def __init__(self,name,dialogue_options):
         self.name=name
-        self.dialouge_option=dialogue_options
+        self.dialogue_option=dialogue_options
 
 class Player:
     """Mock player class"""
     def __init__ (self, stats, items):
         self.stats=stats
-        self.items=items
+        self.items=items    
     
 def dialogue_and_choice(dialogue_options,choice,player):
     """
@@ -46,33 +46,44 @@ def dialogue_and_choice(dialogue_options,choice,player):
         options for an NPC
     """
     
-    #Valid
-    if not isinstance(choice, int) or choice not in dialogue_options:
-        return "Invalid response."
+    default_lock="You cannot say that yet"
     
+    #Valid
+    if isinstance(choice,bool) or not isinstance(choice,int) or choice not in dialogue_options:
+        return "Invalid response.", None
+
     option=dialogue_options[choice]
     if not option.get("available",True):
-        return "Invalid choice"
-    
+        return "That option isn't available.", None
+
     #Requirements
-    requirements=option["requires"]
-    for item in requirements["items"]: 
-        if item not in player["items"]:
-            return option["locked_message"]
-        
-    for stat, minimum in requirements["min_stats"].items():
-        if player["stats"].get(stat,0)<minimum:
-            return option["locked_message"]
+    requirements=option.get("requires") or {}
+    if isinstance(player,dict):
+        items=player.get("items", [])
+        stats=player.get("stats", {})
+    else:
+        items=player.items
+        stats=player.stats
+
+    for item in requirements.get("items", []):
+        if item not in items:
+            return option.get("locked_message", default_lock), None
+
+    for stat, minimum in requirements.get("min_stats", {}).items():
+        if stats.get(stat,0)<minimum:
+            return option.get("locked_message", default_lock), None
+
     #Availability
-    for key in option["unlocks"]:
+    for key in option.get("unlocks", []):
         if key in dialogue_options:
-            dialogue_options[key]["avaliable"]=True
-    
-    for key in option["removes"]:
+            dialogue_options[key]["available"]= True
+
+    for key in option.get("removes", []):
         if key in dialogue_options:
-            dialogue_options[key]["avaiable"]=False
+            dialogue_options[key]["available"]= False
+
     #NPC response
-    return option["response"], option["task"]
+    return option.get("response", ""), option.get("task")
 
 # ------------- Task Completion (Justin) -------------
 
@@ -178,7 +189,8 @@ class TaskCompletion:
         
 # ------------------ Crafting (Akhila) ------------------
     
-    def crafting(skill_level, items, item_desired, item_skill_level, item_material):
+def crafting(skill_level, items, item_desired, item_skill_level, item_material):
+    
     """
     Checks if the player has enough skill level and points to craft new objects,
     weapons, and survival necessities, and adds them to their inventory to 
@@ -198,9 +210,7 @@ class TaskCompletion:
 
     Side effects:
         Adds or removes items from the dictionary if the player was 
-        able to gain or use any item and it's materials
-
-    """
+        able to gain or use any item and it's materials"""
     
     if item_desired not in item_skill_level:
         return False
