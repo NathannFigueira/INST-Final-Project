@@ -6,7 +6,7 @@ def incomplete_requirements(option, player):
     """
     Everything a player is still missing to pick a dialogue option.
     Args:
-        option (dict): dict of dialouge options
+        option (dict): dict of dialogue options
                 "items" (dict): item name and amount needed
                 "skills" (dict): skill name and minimum skill level
                 "min_stats" (dict): stat name and minimum value for stats
@@ -38,7 +38,7 @@ def dialogue_and_choice(dialogue_options,choice,player):
     Decision making and processing for players interaction and conversation
     
     Parameters:
-        dialouge_options (dict): Dict of dialouge choices from NPCS
+        dialogue_options (dict): Dict of dialogue choices from NPCS
         dict in dict, key number options and inside key for content response
             "text" (str) Players options
             "response" (str) NPC response to a player choice
@@ -56,7 +56,7 @@ def dialogue_and_choice(dialogue_options,choice,player):
     Returns:
         tuple(str, Task): gives response to player and a task if they get one
     Side effects:
-        Options can be altered and av can be available changed in dialouge 
+        Options can be altered and av can be available changed in dialogue 
         options for an NPC
     """
     
@@ -86,7 +86,7 @@ def suggest_option(dialogue_options, player):
     Recommend the dialogue option that unlocks more responses.
 
     Args:
-    dialouge_options (dict): Every choice must contain all valuesdict in dict,
+    dialogue_options (dict): Every choice must contain all values dict in dict,
     key number options and inside key for content response
         "text" (str) Players options
         "response" (str) NPC response to a player choice
@@ -103,33 +103,38 @@ def suggest_option(dialogue_options, player):
         int or None: the number of the recommended option, or None if no
         option the player can pick would open anything new.
     """
-    def opened_by(start):
-        opened= set()
-        seen= {start}
-        stack= [start]
+    def leads_to_task(start):
+        opened=0
+        tasks= 1 if dialogue_options[start].get("task") is not None else 0
+        seen={start}
+        stack=[start]
         while stack:
-            current=dialogue_options[stack.pop()]
+            current =dialogue_options[stack.pop()]
             for key in current.get("unlocks", []):
                 if key not in dialogue_options or key in seen:
                     continue
                 seen.add(key)
-                target = dialogue_options[key]
-                if not target.get("available", True):
-                    opened.add(key)
-                if not incomplete_requirements(target, player):
+                target=dialogue_options[key]
+                can_pick = not incomplete_requirements(target, player)
+                if not target.get("available", True) and can_pick:
+                    opened+= 1
+                    if target.get("task") is not None:
+                        tasks+= 1
+                if can_pick:
                     stack.append(key)
-        return opened
+        return opened, tasks
 
-    pickable=[key for key, option in dialogue_options.items() if option.get("available", True) and not incomplete_requirements(option, player)]
+    pickable= [key for key, option in dialogue_options.items() if option.get("available", True)
+                and not incomplete_requirements(option, player)]
     if not pickable:
         return None
 
-    gains={key: opened_by(key) for key in pickable}
-    best=max(pickable,key=lambda key: (len(gains[key]),dialogue_options[key].get("task") is not None))
-    if gains[best]:
+    scores={key: leads_to_task(key) for key in pickable}
+    best=max(pickable, key=lambda key: scores[key])
+    if scores[best][0] > 0 or scores[best][1] > 0:
         return best
-    else:
-        return None
+    return None
+
 
 # ------------- Task Completion (Justin) -------------
 
@@ -365,9 +370,6 @@ class Health:
     def __str__(self):
         return (f"HP {self.health}/{self.max_health} | "
                 f"Stamina {self.stamina}/{self.max_stamina}")
-
-
-
 
 class Status:
     """
@@ -650,7 +652,7 @@ def award_skill_xp(player, skill, amount, data):
 # talk (Nathan)
 def talk(player, active_tasks, data):
     """
-    Start a convoersation with a NPC
+    Start a conversation with a NPC
     Args:
         player (Player): Player interacting with a NPC and all the stats
         active_tasks(list): a list of tasks currently assigned to a player
@@ -667,7 +669,7 @@ def talk(player, active_tasks, data):
     for npc_id in npcs:
         print(f"\n{number}. {data['npcs'][npc_id].get('name', npc_id)}")
         number+=1
-    picked= ask_number(": ", len(npcs))
+    picked= ask_number("Response: ", len(npcs))
     if picked is None:
         return
 
@@ -692,13 +694,14 @@ def talk(player, active_tasks, data):
             if missing:
                 line+= f"\n[needs: {', '.join(missing)}]"
             if key==suggestion:
-                line+= "  (end)"
+                if dialogue[key].get("task") is not None:
+                    line+= "\t(Task Option)"
+                else:
+                    line+="\t (Explore Option)"
             print(line)
             number+= 1
-        if suggestion is not None:
-            print("  (Option) likely to open up new conversation")
 
-        picked=ask_number("Say: ", len(shown))
+        picked=ask_number("Response: ", len(shown))
         if picked is None:
             print(f"You end the conversation with {name}.")
             return
@@ -708,7 +711,7 @@ def talk(player, active_tasks, data):
         print(f"\n{name}: {response}")
 
         if task is not None:
-            dialogue[chosen_key]["available"] = False
+            dialogue[chosen_key]["available"]=False
             if task not in active_tasks:
                 active_tasks.append(task)
                 if isinstance(task, dict):
@@ -716,7 +719,7 @@ def talk(player, active_tasks, data):
                 else:
                     label=task
                 print(f"New task: {label}")
-            print("\nYou head off to get started. (Use 'Turn in task' when you're done.)")
+            print("\nYou head off to get started. (Use ' 4. Turn in task' when you're done.)")
             return
 # craft (Akhila)
 
