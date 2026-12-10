@@ -272,58 +272,6 @@ def crafting(skill_level, items, item_desired, item_skill_level, item_material):
                 
     return True
 
-if __name__ == "__main__":
-
-    item_skill_level = {
-        "sword": 4,
-        "axe": 2,
-        "hammer": 3,
-        "bomb": 6
-    }
-
-    material_metal = {
-        "sword": 3,
-        "axe": 2,
-        "hammer": 4,
-        "bomb": 1
-    }
-
-    material_leather = {
-        "sword": 0,
-        "axe": 1,
-        "hammer": 0,
-        "bomb": 2
-    }
-
-    material_stone = {
-        "sword": 1,
-        "axe": 2,
-        "hammer": 2,
-        "bomb": 3
-    }
-    material_wood = {
-        "sword": 0,
-        "axe": 2,
-        "hammer": 2,
-        "bomb": 1
-    }
-
-    item_materials = [
-        ("metal", material_metal),
-        ("leather", material_leather),
-        ("stone", material_stone),
-        ("wood", material_wood)
-    ]
-
-    skill_level = 3
-    
-    items = {"wood": 3,"stone": 3, "metal": 4, "leather": 2}
-
-    success = crafting(skill_level, items, "sword", 
-                       item_skill_level, item_materials)
-    
-    print(success)
-
 # ------------- Player status and health (Bohan) -------------
 
 def load_player(path):
