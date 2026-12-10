@@ -1,7 +1,7 @@
 {
    "guide": {
-       "name": "Village Guide",
-       "greeting": "Welcome to Oakvale! Is there anything you'd like to know?",
+       "name": "Guide",
+       "greeting": "Welcome to the World! Is there anything you'd like to know?",
        "dialogue": {
            "1": {
                "text": "What is this village known for?",
@@ -32,7 +32,7 @@
        }
    },
 "blacksmith": {
-       "name": "Mira the Blacksmith",
+       "name": "Blacksmith",
        "greeting": "Careful around the forge! What can I help you with?",
        "dialogue": {
            "1": {
