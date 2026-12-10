@@ -675,6 +675,23 @@ def talk(player, active_tasks, data):
 
 #craft (Akhila)
 def craft(player,data):
+    """
+    Allows player to craft a new weapon through the recipe
+    and check if it passes the requiremnts given
+
+    Args:
+        player- checks invetory and crafting skill
+        data(dict)- data used to check crafting experience
+
+    Returns:
+        None
+
+    Side effects:
+        Can change players invetory depending on if crafting
+        was successful or not, also updates the points if
+        crafting was failed.
+
+    """
     item_skill_level = {
         "sword": 4,
         "axe": 2,
