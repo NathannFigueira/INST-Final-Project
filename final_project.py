@@ -890,6 +890,11 @@ def gather(player, data):
         player found.
     """
     
+    cost = -data["effects"]["effects"]["gathering"]["stamina"]
+    if player.vitals.stamina < cost:
+        print("\nYou're too tired to gather. Rest first.")
+        return None
+    
     print("\nWhere do you want to gather?")
     places = list(data["gather"].keys())
     for number, place in enumerate(places, 1):
@@ -933,8 +938,8 @@ def game_loop(player, data):
     win_task = data["campaign"]["win_task"]
 
     while True:
-        print("\n1. Gather  2. Talk  3. Craft  4. Turn in task  5. Status  6. Quit")
-        choice = ask_number("> ", 6)
+        print("\n1. Gather  2. Talk  3. Craft  4. Turn in task  5. Status  6. Rest  7. Quit")
+        choice = ask_number("> ", 7)
         new_effects = []
 
         if choice == 1:
@@ -951,6 +956,9 @@ def game_loop(player, data):
             show_status(player, active_tasks, data)
             continue
         elif choice == 6:
+            print("\nYou rest for a while.")
+            new_effects = ["rested"]
+        elif choice == 7:
             print("\nThanks for playing!")
             return
         else:
