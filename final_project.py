@@ -614,8 +614,101 @@ def choose_role(class_data, effect_data):
     return Player(name, chosen, class_data[chosen], effect_data)
     
 
-if __name__ == "__main__":
-    skill_xp_needed = {"archery": [0, 50, 150], "alchemy": [0, 40, 100]}
-    player = SkillPlayer({"archery": 1, "alchemy": 1}, {"archery": 0, "alchemy": 0})
-    character_progression(player, "archery", 60, skill_xp_needed)
+## ------------- Game Runner (Kasra) -------------
+
+def load_campaign(folder):
+    """Load every data file in a campaign folder into one dict.
+
+    Args:
+        folder (str): path to the campaign folder, ending in "/",
+            such as "campaigns/demo/".
+
+    Returns:
+        dict of str: dict: each file's data, keyed by file name
+        (without ".json"), such as data["classes"] or data["npcs"].
+        Each NPC's dialogue keys are converted from strings to ints.
+    """
+    data = {}
+    file_names = (["campaign","classes", "skills", "npcs", "tasks", "recipes", "effects",
+                    ])
+    for name in file_names:
+        with open(folder + name + ".json", "r", encoding="utf-8") as f:
+            data[name] = json.load(f)
+    
+    for npc in data["npcs"].values():
+        new = {}
+        for key, value in npc["dialogue"].items():
+            new[int(key)] = value
+        npc["dialogue"] = new
+        
+    return data
+
+def ask_number(prompt, highest_num):
+    """Ask for a number from 1 to highest. Returns None if blank."""
+    while True:
+        answer = input(prompt).strip()
+        if answer == "":
+            return None
+        if answer.isdigit() and 1 <= int(answer) <= highest_num:
+            return int(answer)
+        print(f"Enter a number from 1 to {highest_num}, or press Enter to go back.")
+        
+def award_skill_xp(player, skill, amount, data):
+    gained = character_progression(player, skill, amount,
+                                       data["skills"])
+    print(f"  +{amount} {skill} XP")
+    if gained:
+        print(f" {skill.title()} is now level "
+              f"{player.skill_levels[skill]}!")
+
+# ------------- Menu Functions -------------
+
+# talk (Nathan)
+# craft (Akhila)
+# turn_in_tasks (Justin)
+# show_status (Bohan)
+        
+#------------- Game Loop (Kasra) -------------
+        
+def game_loop(player, data):
+    tracker = TaskCompletion()
+    active_tasks = []
+    win_task = data["campaign"]["win_task"]
+    menu = ["Talk", "Craft", "Turn in task",
+            "Status", "Quit"]
+
+    while True:
+        print("\n1. Talk  2. Craft  3. Turn in task  4. Status  5. Quit")
+        choice = ask_number("> ", 5)
+        new_effects = []
+
+        if choice == 1:
+            talk(player, active_tasks, data)
+        elif choice == 2:
+            craft(player, data)
+        elif choice == 3:
+            turn_in_tasks(player, active_tasks, tracker, data)
+        elif choice == 4:
+            show_status(player, active_tasks, data)
+            continue
+        elif choice == 5:
+            print("\nThanks for playing!")
+            return
+        else:
+            continue
+
+        result = player.status.take_turn(new_effects)
+
+        if result["health_zero"]:
+            print("\nYou have died. Game over.")
+            return
+        if win_task in tracker.completed_tasks:
+            print(f"\n{data['campaign']['win_message']}")
+            return
+        
+        
+if __name__ == '__main__':
+    data = load_campaign("campaigns/demo/")
+    player = choose_role(data["classes"], data["effects"])
+    game_loop(player, data)
         
