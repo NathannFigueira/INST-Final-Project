@@ -1,0 +1,55 @@
+{
+  "Collect Wood": {
+    "title": "Collect Wood",
+    "requirements": {
+      "items": {
+        "wood": 5
+      },
+      "consume_items": true
+    },
+    "rewards": {
+      "xp": 20,
+      "gold": 10,
+      "items": {
+        "iron": 1
+      },
+      "skill_xp": {
+        "combat": 50
+      }
+    }
+  },
+  "Learn About Smithing": {
+    "title": "Learn About Smithing",
+    "requirements": {
+      "items": {
+        "stone": 3
+      },
+      "consume_items": true
+    },
+    "rewards": {
+      "xp": 30,
+      "gold": 15,
+      "skill_xp": {
+        "crafting": 40
+      }
+    }
+  },
+  "Forest Training": {
+    "title": "Forest Training",
+    "requirements": {
+      "items": {
+        "sword": 1
+      },
+      "skills": {
+        "combat": 2
+      },
+      "prerequisite_tasks": [
+        "Collect Wood"
+      ]
+    },
+    "rewards": {
+      "xp": 100,
+      "gold": 50
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "woodcutter": {
+    "name": "Woodcutter",
+    "description": "Strong and steady, starts with a big pile of wood.",
+    "starting_stats": {
+      "strength": 6,
+      "dexterity": 3,
+      "wisdom": 2
+    },
+    "starting_items": {
+      "wood": 8,
+      "stone": 3,
+      "iron": 2
+    },
+    "starting_skills": [
+      "crafting",
+      "combat"
+    ],
+    "max_health": 90,
+    "max_stamina": 100
+  },
+  "miner": {
+    "name": "Miner",
+    "description": "Hardy and patient, starts with extra stone and iron.",
+    "starting_stats": {
+      "strength": 5,
+      "dexterity": 3,
+      "wisdom": 3
+    },
+    "starting_items": {
+      "wood": 6,
+      "stone": 5,
+      "iron": 3
+    },
+    "starting_skills": [
+      "crafting",
+      "combat"
+    ],
+    "max_health": 85,
+    "max_stamina": 110
+  },
+  "traveler": {
+    "name": "Traveler",
+    "description": "Quick and curious, carries a little of everything.",
+    "starting_stats": {
+      "strength": 3,
+      "dexterity": 6,
+      "wisdom": 5
+    },
+    "starting_items": {
+      "wood": 6,
+      "stone": 3,
+      "iron": 2
+    },
+    "starting_skills": [
+      "crafting",
+      "combat"
+    ],
+    "max_health": 75,
+    "max_stamina": 130
+  }
+}

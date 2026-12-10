@@ -1,0 +1,38 @@
+{
+  "skill_levels": {
+    "axe": 1,
+    "pickaxe": 1,
+    "sword": 2
+  },
+  "materials": [
+    [
+      "iron",
+      {
+        "axe": 1,
+        "pickaxe": 1,
+        "sword": 2
+      }
+    ],
+    [
+      "wood",
+      {
+        "axe": 2,
+        "pickaxe": 1,
+        "sword": 1
+      }
+    ],
+    [
+      "stone",
+      {
+        "axe": 0,
+        "pickaxe": 2,
+        "sword": 0
+      }
+    ]
+  ],
+  "xp": {
+    "axe": 25,
+    "pickaxe": 25,
+    "sword": 40
+  }
+}

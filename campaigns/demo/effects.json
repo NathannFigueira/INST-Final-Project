@@ -1,0 +1,26 @@
+{
+  "effects": {
+    "gathering": {
+      "health": 0,
+      "stamina": -15,
+      "duration": 1,
+      "on_repeat": "reset",
+      "cancels": []
+    },
+    "rested": {
+      "health": 10,
+      "stamina": 35,
+      "duration": 1,
+      "on_repeat": "reset",
+      "cancels": []
+    }
+  },
+  "states": {
+    "exhausted": {
+      "stat": "stamina",
+      "below": 20,
+      "health": -2,
+      "stamina": 0
+    }
+  }
+}
