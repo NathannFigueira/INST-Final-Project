@@ -7,9 +7,7 @@
                "text": "What is this village known for?",
                "response": "Oakvale is known for its skilled blacksmiths and peaceful farms.",
                "available": true,
-               "unlocks": [
-                   2
-               ]
+               "unlocks": [2]
            },
            "2": {
                "text": "Do you have any work for me?",
@@ -39,9 +37,7 @@
                "text": "What are you working on?",
                "response": "I'm repairing tools for the villagers. Good tools make every job easier.",
                "available": true,
-               "unlocks": [
-                   2
-               ]
+               "unlocks": [2]
            },
            "2": {
                "text": "Can you teach me about smithing?",
@@ -71,9 +67,7 @@
                "text": "What should I know about the woods?",
                "response": "Watch for wildlife, stay alert, and never wander too far from the trail.",
                "available": true,
-               "unlocks": [
-                   2
-               ]
+               "unlocks": [2]
            },
            "2": {
                "text": "Can you show me how to defend myself?",
