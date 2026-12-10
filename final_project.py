@@ -133,11 +133,12 @@ def suggest_option(dialogue_options, player):
 
 # ------------- Task Completion (Justin) -------------
 
+
 class TaskCompletion:
     """
-    Handle task and mission completion.
+    This will handle task and mission completion.
 
-    Checks player requirements, tracks completed missions,
+    It checks player requirements, tracks completed missions,
     removes required items, and distributes rewards.
     """
 
@@ -145,14 +146,14 @@ class TaskCompletion:
         """Initializes the task completion system."""
         self.completed_tasks = set()
 
-    def complete_task(self, task_name, character, task_requirements, task_rewards):
+    def complete_task(self, task_name, player, task_requirements, task_rewards):
         """
-        Will attempt to complete a task based on player requirements.
+        It will attempt to complete a task based on player requirements.
 
         Args:
             task_name (str): Name of the task or mission.
-            character (dict): Dictionary containing player
-                level, skills, and inventory.
+            player (Player): Player object containing player
+                level, skill levels, and items.
             task_requirements (dict): Requirements needed to
                 complete the task.
             task_rewards (dict): Rewards received after
@@ -167,36 +168,30 @@ class TaskCompletion:
             and removes required items when necessary.
         """
 
-        # Check if the task was already completed.
         if task_name in self.completed_tasks:
             return False
 
-        # Get player information.
-        level = character.get("level", 0)
-        skills = character.get("skills", {})
-        inventory = character.get("inventory", {})
+        level = player.level
+        skill_levels = player.skill_levels
+        items = player.items
 
-        # Check required player level.
         required_level = task_requirements.get("level", 0)
 
         if level < required_level:
             return False
 
-        # Check required skills.
         required_skills = task_requirements.get("skills", {})
 
         for skill, amount in required_skills.items():
-            if skills.get(skill, 0) < amount:
+            if skill_levels.get(skill, 0) < amount:
                 return False
 
-        # Check required inventory items.
         required_items = task_requirements.get("items", {})
 
         for item, amount in required_items.items():
-            if inventory.get(item, 0) < amount:
+            if items.get(item, 0) < amount:
                 return False
 
-        # Check prerequisite missions.
         prerequisites = task_requirements.get(
             "prerequisite_tasks", []
         )
@@ -205,33 +200,25 @@ class TaskCompletion:
             if task not in self.completed_tasks:
                 return False
 
-        # Remove required items if necessary.
         if task_requirements.get("consume_items", False):
             for item, amount in required_items.items():
-                inventory[item] -= amount
+                items[item] -= amount
 
-                if inventory[item] == 0:
-                    del inventory[item]
+                if items[item] == 0:
+                    del items[item]
 
-        # Mark the task as completed.
         self.completed_tasks.add(task_name)
 
-        # Award experience points and gold.
-        character["xp"] = (
-            character.get("xp", 0) + task_rewards.get("xp", 0)
-        )
+        player.xp += task_rewards.get("xp", 0)
+        player.gold += task_rewards.get("gold", 0)
 
-        character["gold"] = (
-            character.get("gold", 0) + task_rewards.get("gold", 0)
-        )
-
-        # Add reward items to the player's inventory.
         reward_items = task_rewards.get("items", {})
 
         for item, amount in reward_items.items():
-            inventory[item] = inventory.get(item, 0) + amount
+            items[item] = items.get(item, 0) + amount
 
         return True
+
         
 # ------------------ Crafting (Akhila) ------------------
     
@@ -724,7 +711,110 @@ def talk(player, active_tasks, data):
             print(f"  New task: {label}")
 
 # craft (Akhila)
-# turn_in_tasks (Justin)
+
+def turn_in_tasks(player, active_tasks, tracker, data):
+    """
+    turn in completed tasks and receive rewards
+
+    Args:
+        player (Player): Player object containing player
+            progression, inventory, and other attributes.
+        active_tasks (list): List of tasks currently assigned
+            to the player.
+        tracker (TaskCompletion): Tracks completed tasks and
+            handles task completion.
+        data (dict): Game data containing task requirements
+            and rewards.
+
+    Returns:
+        None: Returns if the player cancels or has no active tasks.
+
+    Side Effects:
+        Removes completed tasks from active_tasks,
+        updates player progression, and displays task rewards.
+    """
+
+    if not active_tasks:
+        print("\nYou have no active tasks to turn in.")
+        return
+        
+    print("\n========== TURN IN TASKS ==========")
+
+    for number, task in enumerate(active_tasks, start=1):
+        if isinstance(task, dict):
+            task_label = task.get("name", "Unnamed task")
+        else:
+            task_label = task
+
+        print(f"{number}. {task_label}")
+
+    choice = ask_number(
+        "Choose a task to turn in: ", len(active_tasks)
+    )
+
+    if choice is None:
+        return
+
+    if choice < 1 or choice > len(active_tasks):
+        print("\nInvalid task selection.")
+        return
+
+    selected_task = active_tasks[choice - 1]
+
+    if isinstance(selected_task, dict):
+        task_name = selected_task.get(
+            "name", selected_task.get("id")
+        )
+    else:
+        task_name = selected_task
+
+    if task_name is None:
+        print("\nTask information could not be found.")
+        return
+
+    if isinstance(selected_task, dict) and (
+        "requirements" in selected_task
+        or "rewards" in selected_task
+    ):
+        task_data = selected_task
+    else:
+        task_data = data.get("tasks", {}).get(task_name, {})
+
+    if not task_data:
+        print("\nTask information could not be found.")
+        return
+
+    task_requirements = task_data.get("requirements", {})
+    task_rewards = task_data.get("rewards", {})
+
+    completed = tracker.complete_task(
+        task_name, player, task_requirements, task_rewards
+    )
+    
+    if not completed:
+        print("\nYou do not meet the requirements for this task.")
+        return
+
+    active_tasks.remove(selected_task)
+
+    print(f"\nYou successfully completed: {task_name}!")
+
+    xp_reward = task_rewards.get("xp", 0)
+    print(f"XP earned: {xp_reward}")
+
+    gold_reward = task_rewards.get("gold", 0)
+    print(f"Gold earned: {gold_reward}")
+
+    reward_items = task_rewards.get("items", {})
+
+    if reward_items:
+        print("\nItems received:")
+
+        for item, amount in reward_items.items():
+            print(f"- {item}: {amount}")
+
+    print("\nTask successfully turned in!")
+
 # show_status (Bohan)
 # gather (Kasra)
 def gather(player, data):
