@@ -1,3 +1,6 @@
+import json
+import random
+
 # ------------- Decision Making (Nathan) -------------
 def incomplete_requirements(option, player):
     """
@@ -609,8 +612,8 @@ def load_campaign(folder):
         Each NPC's dialogue keys are converted from strings to ints.
     """
     data = {}
-    file_names = (["campaign","classes", "skills", "npcs", "tasks", "recipes", "effects",
-                    ])
+    file_names = (["campaign","classes", "skills", "npcs", "tasks", "recipes",
+                   "effects","gather"])
     for name in file_names:
         with open(folder + name + ".json", "r", encoding="utf-8") as f:
             data[name] = json.load(f)
@@ -634,6 +637,20 @@ def ask_number(prompt, highest_num):
         print(f"Enter a number from 1 to {highest_num}, or press Enter to go back.")
         
 def award_skill_xp(player, skill, amount, data):
+    """Give the player XP in a skill and print any level-ups.
+
+    Args:
+        player (Player): the player earning XP.
+        skill (str): name of the skill, such as "crafting".
+        amount (int): how much XP was earned.
+        data (dict): all campaign data; uses the skill thresholds in
+            data["skills"].
+
+    Side effects:
+        Updates the player's skill XP and level through
+        character_progression, and prints the XP gained and any new
+        level.
+    """
     gained = character_progression(player, skill, amount,
                                        data["skills"])
     print(f"  +{amount} {skill} XP")
@@ -709,10 +726,65 @@ def talk(player, active_tasks, data):
 # craft (Akhila)
 # turn_in_tasks (Justin)
 # show_status (Bohan)
+# gather (Kasra)
+def gather(player, data):
+    """Let the player pick a place and gather random materials there.
+
+    Shows a numbered list of places from the gather data file. For each
+    material at the chosen place, rolls against its chance to decide
+    whether the player finds it.
+
+    Args:
+        player (Player): the player who is gathering.
+        data (dict): all campaign data. data["gather"] maps each place
+            name to a dict of material names, where each value is a
+            list of [amount (int), chance (float from 0 to 1)].
+
+    Returns:
+        list of str: ["gathering"], the effect this action causes, or
+        None if the player backed out without picking a place.
+
+    Side effects:
+        Adds any found materials to player.items and prints what the
+        player found.
+    """
+    places = list(data["gather"].keys())
+    for number, place in enumerate(places, 1):
+        print(f"  {number}. {place}")
+        
+    picked = ask_number("Where do you want to gather?  ", len(places))     
+    if picked == None:
+        return None
+    place = places[picked - 1]
+    
+    found_any = False
+    materials = data["gather"][place]
+    for material, (amount, chance) in materials.items():
+        if random.random() < chance:
+            player.items[material] = player.items.get(material, 0) + amount
+            print(f" found {amount} {material} ")
+            found_any = True
+            
+    if found_any == False:
+        print("\nFound nothing")
+    return ["gathering"]
         
 #------------- Game Loop (Kasra) -------------
         
 def game_loop(player, data):
+    """Run the game until the player quits, dies, or wins.
+
+    Each turn shows the menu, runs the action the player picks, then
+    runs one turn of effects. Checking status does not use a turn.
+
+    Args:
+        player (Player): the player character.
+        data (dict): all campaign data loaded by load_campaign.
+
+    Side effects:
+        Prints the menu and results, reads the player's input, and
+        changes the player through each menu action.
+    """
     tracker = TaskCompletion()
     active_tasks = []
     win_task = data["campaign"]["win_task"]
@@ -720,20 +792,24 @@ def game_loop(player, data):
             "Status", "Quit"]
 
     while True:
-        print("\n1. Talk  2. Craft  3. Turn in task  4. Status  5. Quit")
-        choice = ask_number("> ", 5)
+        print("\n1. Gather  2. Talk  3. Craft  4. Turn in task  5. Status  6. Quit")
+        choice = ask_number("> ", 6)
         new_effects = []
 
         if choice == 1:
-            talk(player, active_tasks, data)
+            new_effects = gather(player, data)
+            if new_effects is None:
+                continue
         elif choice == 2:
-            craft(player, data)
+            talk(player, active_tasks, data)
         elif choice == 3:
-            turn_in_tasks(player, active_tasks, tracker, data)
+            craft(player, data)
         elif choice == 4:
+            turn_in_tasks(player, active_tasks, tracker, data)
+        elif choice == 5:
             show_status(player, active_tasks, data)
             continue
-        elif choice == 5:
+        elif choice == 6:
             print("\nThanks for playing!")
             return
         else:
