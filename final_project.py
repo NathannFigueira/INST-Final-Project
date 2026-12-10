@@ -16,15 +16,46 @@ class Player:
     """Mock player class"""
     def __init__ (self, stats, items):
         self.stats=stats
-        self.items=items    
-    
+        self.items=items
+
+def incomplete_requirements(option, player):
+    """
+    List everything a player is still missing to pick a dialogue option.
+    Args:
+        option (dict): one dialogue option and takes a dict of options
+                "items" (dict): item name and amount needed
+                "skills" (dict): skill name and minimum skill level
+                "min_stats" (dict): stat name and minimum value for stats
+                "level" (int): minimum player level
+        player (Player): uses player.items, player.skill_levels,
+            player.stats and player.level to see what is incomplete
+
+    Returns:
+        list: a short description of each unmet requirement as a list of str 
+        and an empty list means the player meets every requirement
+    """
+    needs= option.get("requires") or {}
+
+    missing=[f"{amount}x {name}"
+               for name, amount in needs.get("items", {}).items()
+               if player.items.get(name, 0)<amount]
+    missing+=[f"{skill} level {minimum}"
+                for skill, minimum in needs.get("skills", {}).items()
+                if player.skill_levels.get(skill, 1)<minimum]
+    missing+=[f"{stat} {minimum}"
+                for stat, minimum in needs.get("min_stats", {}).items()
+                if player.stats.get(stat, 0)< minimum]
+    if player.level<needs.get("level", 0):
+        missing.append(f"level {needs['level']}")
+    return missing
+
 def dialogue_and_choice(dialogue_options,choice,player):
     """
     Decision making and processing for players interaction and conversation
     
     Parameters:
         dialouge_options (dict): Every choice must contain all values
-        dict in dict, key number optons and inside key for content response
+        dict in dict, key number options and inside key for content response
             "text" (str) Players options
             "response" (str) NPC response to a player choice
             "available (bool) if available true or false
@@ -57,42 +88,73 @@ def dialogue_and_choice(dialogue_options,choice,player):
         return "That option isn't available.", None
 
     #Requirements
-    requirements=option.get("requires") or {}
-    if isinstance(player,dict):
-        items=player.get("items", [])
-        stats=player.get("stats", {})
-    else:
-        items=player.items
-        stats=player.stats
-
-    for item in requirements.get("items", []):
-        if item not in items:
-            return option.get("locked_message", default_lock), None
-
-    for stat, minimum in requirements.get("min_stats", {}).items():
-        if stats.get(stat,0)<minimum:
-            return option.get("locked_message", default_lock), None
-
-    #Availability
-    for key in option.get("unlocks", []):
-        if key in dialogue_options:
-            dialogue_options[key]["available"]= True
-
-    for key in option.get("removes", []):
-        if key in dialogue_options:
-            dialogue_options[key]["available"]= False
-
-    #NPC response
+    if incomplete_requirements(option,player):
+        return option.get("locked_message",default_lock), None
+    
+    for key in (k for k in option.get("unlocks",[]) if k in dialogue_options):
+        dialogue_options[key]["avaiable"]=True
+    for key in (k for k in option.get("removes",[])if k in dialogue_options):
+        dialogue_options[key]["avalaible"]=False
     return option.get("response", ""), option.get("task")
+
+
+def suggest_option(dialogue_options, player):
+    """
+    Recommend the dialogue option that opens up the newest conversation.
+
+    Args:
+    dialouge_options (dict): Every choice must contain all valuesdict in dict,
+    key number options and inside key for content response
+        "text" (str) Players options
+        "response" (str) NPC response to a player choice
+        "available (bool) if available true or false
+        "requires" (dict) Requirements needed like {"itms": item_name,
+        "min_stats: from player} 
+        "locked_message" (str) reply is requirements are not met
+        "task" (Task) returns task or no task
+        "unlocks" (list) number of options to make task or response available
+        "removes" (list) options to remove responses or tasks
+    player (Player): the player talking to the NPC.
+
+    Returns:
+        int or None: the number of the recommended option, or None if no
+        option the player can pick would open anything new.
+    """
+    def opened_by(start):
+        opened= set()
+        seen= {start}
+        stack= [start]
+        while stack:
+            current=dialogue_options[stack.pop()]
+            for key in current.get("unlocks", []):
+                if key not in dialogue_options or key in seen:
+                    continue
+                seen.add(key)
+                target = dialogue_options[key]
+                if not target.get("available", True):
+                    opened.add(key)
+                if not incomplete_requirements(target, player):
+                    stack.append(key)
+        return opened
+
+    pickable=[key for key, option in dialogue_options.items() if option.get("available", True) and not incomplete_requirements(option, player)]
+    if not pickable:
+        return None
+
+    gains={key: opened_by(key) for key in pickable}
+    best=max(pickable,key=lambda key: (len(gains[key]),dialogue_options[key].get("task") is not None))
+    if gains[best]:
+        return best
+    else:
+        return None
 
 # ------------- Task Completion (Justin) -------------
 
-
 class TaskCompletion:
     """
-    This is used to handle task and mission completion.
+    Handle task and mission completion.
 
-    It will be something that checks player requirements, tracks completed missions,
+    Checks player requirements, tracks completed missions,
     removes required items, and distributes rewards.
     """
 
@@ -100,14 +162,14 @@ class TaskCompletion:
         """Initializes the task completion system."""
         self.completed_tasks = set()
 
-    def complete_task(self, task_name, player, task_requirements, task_rewards):
-         """
-        This will attempt to complete a task based on player requirements.
+    def complete_task(self, task_name, character, task_requirements, task_rewards):
+        """
+        Will attempt to complete a task based on player requirements.
 
         Args:
             task_name (str): Name of the task or mission.
-            player (Player): Player object containing level, skill levels,
-                experience, gold, and items.
+            character (dict): Dictionary containing player
+                level, skills, and inventory.
             task_requirements (dict): Requirements needed to
                 complete the task.
             task_rewards (dict): Rewards received after
@@ -122,36 +184,36 @@ class TaskCompletion:
             and removes required items when necessary.
         """
 
-        # Checks if the task was already completed.
+        # Check if the task was already completed.
         if task_name in self.completed_tasks:
             return False
 
-        # Gets the player information using Player class attributes.
-        level = player.level
-        skill_levels = player.skill_levels
-        items = player.items
+        # Get player information.
+        level = character.get("level", 0)
+        skills = character.get("skills", {})
+        inventory = character.get("inventory", {})
 
-        # Checks required player level.
+        # Check required player level.
         required_level = task_requirements.get("level", 0)
 
         if level < required_level:
             return False
 
-        # Checks required skills.
+        # Check required skills.
         required_skills = task_requirements.get("skills", {})
 
         for skill, amount in required_skills.items():
-            if skill_levels.get(skill, 0) < amount:
+            if skills.get(skill, 0) < amount:
                 return False
 
-        # Checks required inventory items.
+        # Check required inventory items.
         required_items = task_requirements.get("items", {})
 
         for item, amount in required_items.items():
-            if items.get(item, 0) < amount:
+            if inventory.get(item, 0) < amount:
                 return False
 
-        # Checks prerequisite missions.
+        # Check prerequisite missions.
         prerequisites = task_requirements.get(
             "prerequisite_tasks", []
         )
@@ -160,29 +222,33 @@ class TaskCompletion:
             if task not in self.completed_tasks:
                 return False
 
-        # Removes required items if necessary.
+        # Remove required items if necessary.
         if task_requirements.get("consume_items", False):
             for item, amount in required_items.items():
-                items[item] -= amount
+                inventory[item] -= amount
 
-                if items[item] == 0:
-                    del items[item]
+                if inventory[item] == 0:
+                    del inventory[item]
 
-        # Marks the task as completed.
+        # Mark the task as completed.
         self.completed_tasks.add(task_name)
 
-        # Then awards experience points and gold.
-        player.xp += task_rewards.get("xp", 0)
-        player.gold += task_rewards.get("gold", 0)
+        # Award experience points and gold.
+        character["xp"] = (
+            character.get("xp", 0) + task_rewards.get("xp", 0)
+        )
 
-        # Finally adds reward items to the player's items.
+        character["gold"] = (
+            character.get("gold", 0) + task_rewards.get("gold", 0)
+        )
+
+        # Add reward items to the player's inventory.
         reward_items = task_rewards.get("items", {})
 
         for item, amount in reward_items.items():
-            items[item] = items.get(item, 0) + amount
+            inventory[item] = inventory.get(item, 0) + amount
 
         return True
-
         
 # ------------------ Crafting (Akhila) ------------------
     
