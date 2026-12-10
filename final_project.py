@@ -813,6 +813,9 @@ def turn_in_tasks(player, active_tasks, tracker, data):
         for item, amount in reward_items.items():
             print(f"- {item}: {amount}")
 
+    for skill, amount in task_rewards.get("skill_xp", {}).items():
+        award_skill_xp(player, skill, amount, data)
+
     print("\nTask successfully turned in!")
 
 # show_status (Bohan)
