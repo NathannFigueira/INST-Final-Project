@@ -838,11 +838,13 @@ def gather(player, data):
         Adds any found materials to player.items and prints what the
         player found.
     """
+    
+    print("\nWhere do you want to gather?")
     places = list(data["gather"].keys())
     for number, place in enumerate(places, 1):
         print(f"  {number}. {place}")
         
-    picked = ask_number("Where do you want to gather?  ", len(places))     
+    picked = ask_number("> ", len(places))     
     if picked == None:
         return None
     place = places[picked - 1]
@@ -878,8 +880,6 @@ def game_loop(player, data):
     tracker = TaskCompletion()
     active_tasks = []
     win_task = data["campaign"]["win_task"]
-    menu = ["Talk", "Craft", "Turn in task",
-            "Status", "Quit"]
 
     while True:
         print("\n1. Gather  2. Talk  3. Craft  4. Turn in task  5. Status  6. Quit")
