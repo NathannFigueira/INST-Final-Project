@@ -489,23 +489,47 @@ class Status:
 
 # ------------- Character Progression (Kasra) -------------
 
-class SkillPlayer:
-    """Mock player class used only to test train_skill.
+class Player:
+    """A player character in the game.
 
-    Stands in for the real Player class until it is built. It holds
-    only the attributes train_skill needs, so it doesn't conflict with
-    the Player mock used by other functions in this file.
+    Built from a role's starting data in the campaign's classes data
+    file. Holds everything the game's mechanics read and update.
+
+    Attributes:
+        name (str): the name the player chose.
+        role (str): the chosen role, such as "archer".
+        stats (dict of str: int): stat names and their values.
+        items (dict of str: int): item names and how many of each.
+        skill_levels (dict of str: int): skill names and their levels.
+        skill_xp (dict of str: int): skill names and total XP earned.
+        level (int): the player's overall level.
+        xp (int): general XP from tasks.
+        gold (int): how much gold the player has.
+        vitals (Health): the player's health and stamina.
+        status (Status): the player's active effects and states.
     """
-    def __init__(self, skill_levels, skill_xp):
-        self.skill_levels = skill_levels
-        self.skill_xp = skill_xp
-
+    def __init__(self, name, role, role_data, effect_data):
+        self.name = name
+        self.role = role
+        self.stats = dict(role_data["starting_stats"])
+        self.items = dict(role_data["starting_items"])
+        self.skill_levels = {}
+        self.skill_xp = {}
+        for skill in role_data["starting_skills"]:
+            self.skill_levels[skill] = 1
+            self.skill_xp[skill] = 0
+        self.level = 1
+        self.xp = 0
+        self.gold = 0
+        self.vitals = Health(role_data["max_health"], role_data["max_stamina"])
+        self.status = Status(self.vitals, effect_data)
+~
 def character_progression(player, skill_name,xp_amount, skill_xp_needed):
     """Handles how a player gains experience in a skill and levels up that
     skill when enough experience is earned.
 
     Args:
-        player (SkillPlayer): the player whose skill is being trained.
+        player (Player): the player whose skill is being trained.
             Must have skill_levels and skill_xp attributes.
         skill_name (str): name of the skill being trained.
         xp_amount (int): how much XP was earned.
@@ -537,13 +561,57 @@ def character_progression(player, skill_name,xp_amount, skill_xp_needed):
         
         if player.skill_xp[skill_name] >= thresholds[current_lvl]:
             current_lvl += 1
-            player.skill_levels[skill_name] = current_lvl
             levels_gained += 1
             
         else:
             break
-    
+        
+    player.skill_levels[skill_name] = current_lvl
     return levels_gained
+
+def choose_role(class_data, effect_data):
+    """Let the player pick a role and name, then build their Player.
+
+    Shows a numbered list of every role in class_data, then asks the
+    player to enter a number until they choose a valid one. Then asks
+    for a name until the player enters one that isn't empty.
+
+    Args:
+        class_data (dict of str: dict): roles from the classes data file.
+            Each value has "name", "description", "starting_stats",
+            "starting_items", "starting_skills", "max_health" and
+            "max_stamina".
+        effect_data (dict): effect and state rules for the Status system.
+
+    Returns:
+        Player: the new player, built from the chosen role's data.
+
+    Side effects:
+        Prints the role menu and error messages, and reads the player's
+        input.
+    """
+    role_keys = list(class_data.keys())
+
+    print("\nChoose your role:")
+    for number, key in enumerate(role_keys, 1):
+        role = class_data[key]
+        print(f"  {number}. {role['name']} - {role['description']}")
+
+    chosen = None
+    while chosen is None:
+        answer = input("> ").strip()
+        if answer.isdigit() and 1 <= int(answer) <= len(role_keys):
+            chosen = role_keys[int(answer) - 1]
+        else:
+            print("That's not one of the options. Try again.")
+
+    name = ""
+    while name == "":
+        name = input("What is your name? ").strip()
+        if name == "":
+            print("Your name can't be empty.")
+
+    return Player(name, chosen, class_data[chosen], effect_data)
     
 
 if __name__ == "__main__":
