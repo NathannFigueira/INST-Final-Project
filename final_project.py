@@ -227,7 +227,6 @@ class TaskCompletion:
 # ------------------ Crafting (Akhila) ------------------
     
 def crafting(skill_level, items, item_desired, item_skill_level, item_material):
-    
     """
     Checks if the player has enough skill level and points to craft new objects,
     weapons, and survival necessities, and adds them to their inventory to 
@@ -239,7 +238,7 @@ def crafting(skill_level, items, item_desired, item_skill_level, item_material):
         items (dict)- items a player has and the material
         item_desired(string)- name of item wanted
         item_skill_level(dict)- skill level needed to start crafting
-        item_material(dict)- material needed for each craft
+        item_material(list)- material needed for each craft
 
     Returns:
         Boolean- True if the crafting was successful and false if the craft 
@@ -247,25 +246,27 @@ def crafting(skill_level, items, item_desired, item_skill_level, item_material):
 
     Side effects:
         Adds or removes items from the dictionary if the player was 
-        able to gain or use any item and it's materials"""
+        able to gain or use any item and it's materials
+
+    """
     
     if item_desired not in item_skill_level:
         return False
     
     if skill_level < item_skill_level[item_desired]:
-        if skill_level > 0:
-            skill_level -= 1
-        return False
+        if skill_level < item_skill_level[item_desired]:
+            return False
     
     for material, requirments in item_material:
         if items.get(material, 0) < requirments[item_desired]:
             return False
     
     for material, requirments in item_material:
-        items[material] -= requirments[item_desired]
+        if requirments[item_desired] > 0:
+            items[material] -= requirments[item_desired]
 
-        if items[material] == 0:
-            del items[material]
+            if items[material] == 0:
+                del items[material]
 
 
     items[item_desired] = items.get(item_desired,0) + 1
@@ -322,7 +323,7 @@ if __name__ == "__main__":
     success = crafting(skill_level, items, "sword", 
                        item_skill_level, item_materials)
     
-    print(success)  
+    print(success)
 
 # ------------- Player status and health (Bohan) -------------
 
