@@ -1,28 +1,9 @@
 # ------------- Decision Making (Nathan) -------------
-class Task:
-    """Mock task class"""
-    def __init__(self,name,description,progress=False):
-        self.name=name
-        self.description=description
-        self.progress=progress
-
-class NPC:
-    """Mock NPC class"""
-    def __init__(self,name,dialogue_options):
-        self.name=name
-        self.dialogue_option=dialogue_options
-
-class Player:
-    """Mock player class"""
-    def __init__ (self, stats, items):
-        self.stats=stats
-        self.items=items
-
 def incomplete_requirements(option, player):
     """
-    List everything a player is still missing to pick a dialogue option.
+    Everything a player is still missing to pick a dialogue option.
     Args:
-        option (dict): one dialogue option and takes a dict of options
+        option (dict): dict of dialouge options
                 "items" (dict): item name and amount needed
                 "skills" (dict): skill name and minimum skill level
                 "min_stats" (dict): stat name and minimum value for stats
@@ -54,13 +35,12 @@ def dialogue_and_choice(dialogue_options,choice,player):
     Decision making and processing for players interaction and conversation
     
     Parameters:
-        dialouge_options (dict): Every choice must contain all values
+        dialouge_options (dict): Dict of dialouge choices from NPCS
         dict in dict, key number options and inside key for content response
             "text" (str) Players options
             "response" (str) NPC response to a player choice
-            "available (bool) if available true or false
-            "requires" (dict) Requirements needed like {"itms": item_name,
-            "min_stats: from player} 
+            "available (bool) if available choice true or false
+            "requires" (dict) Requirements needed like items or level
             "locked_message" (str) reply is requirements are not met
             "task" (Task) returns task or no task
             "unlocks" (list) number of options to make task or response 
@@ -92,15 +72,15 @@ def dialogue_and_choice(dialogue_options,choice,player):
         return option.get("locked_message",default_lock), None
     
     for key in (k for k in option.get("unlocks",[]) if k in dialogue_options):
-        dialogue_options[key]["avaiable"]=True
+        dialogue_options[key]["available"]=True
     for key in (k for k in option.get("removes",[])if k in dialogue_options):
-        dialogue_options[key]["avalaible"]=False
+        dialogue_options[key]["available"]=False
     return option.get("response", ""), option.get("task")
 
 
 def suggest_option(dialogue_options, player):
     """
-    Recommend the dialogue option that opens up the newest conversation.
+    Recommend the dialogue option that unlocks more responses.
 
     Args:
     dialouge_options (dict): Every choice must contain all valuesdict in dict,
@@ -114,7 +94,7 @@ def suggest_option(dialogue_options, player):
         "task" (Task) returns task or no task
         "unlocks" (list) number of options to make task or response available
         "removes" (list) options to remove responses or tasks
-    player (Player): the player talking to the NPC.
+    player (Player): the player talking to the NPC and their stats.
 
     Returns:
         int or None: the number of the recommended option, or None if no
@@ -523,7 +503,7 @@ class Player:
         self.gold = 0
         self.vitals = Health(role_data["max_health"], role_data["max_stamina"])
         self.status = Status(self.vitals, effect_data)
-~
+        
 def character_progression(player, skill_name,xp_amount, skill_xp_needed):
     """Handles how a player gains experience in a skill and levels up that
     skill when enough experience is earned.
@@ -664,6 +644,68 @@ def award_skill_xp(player, skill, amount, data):
 # ------------- Menu Functions -------------
 
 # talk (Nathan)
+def talk(player, active_tasks, data):
+    """
+    Start a convoersation with a NPC
+    Args:
+        player (Player): Player interacting with a NPC and all the stats
+        active_tasks(list): a list of tasks currently assigned to a player
+        data (dict): data of NPC from a file
+    """
+    
+    npcs= list(data["npcs"])
+    if not npcs:
+        print("There is no one to talk to.")
+        return
+
+    print("\nWho do you want to talk to?")
+    number = 1
+    for npc_id in npcs:
+        print(f"\n{number}. {data['npcs'][npc_id].get('name', npc_id)}")
+        number += 1
+    picked=ask_number(": ", len(npcs))
+    if picked is None:
+        return
+
+    npc=data["npcs"][npcs[picked - 1]]
+    name=npc.get("name", npcs[picked - 1])
+    dialogue=npc["dialogue"]
+    if npc.get("greeting"):
+        print(f"\n{name}: {npc['greeting']}")
+
+    while True:
+        shown=[key for key, option in dialogue.items() if option.get("available", True)]
+        if not shown:
+            print(f"\n{name} has nothing more to say.")
+            return
+
+        suggestion= suggest_option(dialogue, player)
+        print()
+        number=1
+        for key in shown:
+            line = f"\n{number}. {dialogue[key]['text']}"
+            missing=incomplete_requirements(dialogue[key],player)
+            if missing:
+                line += f"\n[needs: {', '.join(missing)}]"
+            if key==suggestion:
+                line+= "  (end)"
+            print(line)
+            number+= 1
+        if suggestion is not None:
+            print("  (end) = likely to open up new conversation")
+
+        picked=ask_number("Say: ", len(shown))
+        if picked is None:
+            print(f"You end the conversation with {name}.")
+            return
+
+        response, task =dialogue_and_choice(dialogue, shown[picked - 1], player)
+        print(f"\n{name}: {response}")
+        if task is not None and task not in active_tasks:
+            active_tasks.append(task)
+            label = task.get("name", task) if isinstance(task, dict) else task
+            print(f"  New task: {label}")
+
 # craft (Akhila)
 # turn_in_tasks (Justin)
 # show_status (Bohan)
