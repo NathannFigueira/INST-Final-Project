@@ -6,7 +6,7 @@ def incomplete_requirements(option, player):
     """
     Everything a player is still missing to pick a dialogue option.
     Args:
-        option (dict): dict of dialogue options
+        option (dict): dict of dialogue options from json file
                 "items" (dict): item name and amount needed
                 "skills" (dict): skill name and minimum skill level
                 "min_stats" (dict): stat name and minimum value for stats
@@ -38,8 +38,8 @@ def dialogue_and_choice(dialogue_options,choice,player):
     Decision making and processing for players interaction and conversation
     
     Parameters:
-        dialogue_options (dict): Dict of dialogue choices from NPCS
-        dict in dict, key number options and inside key for content response
+        dialogue_options (dict): Nested dict of dialogue choices from NPCS
+        and keys are number options and inside key for content response
             "text" (str) Players options
             "response" (str) NPC response to a player choice
             "available (bool) if available choice true or false
@@ -83,27 +83,26 @@ def dialogue_and_choice(dialogue_options,choice,player):
 
 def suggest_option(dialogue_options, player):
     """
-    Recommend the dialogue option that unlocks more responses.
+    Recommend the dialogue option that unlocks more responses or leads to task
+    and only if you are able to.
 
     Args:
-    dialogue_options (dict): Every choice must contain all values dict in dict,
-    key number options and inside key for content response
-        "text" (str) Players options
-        "response" (str) NPC response to a player choice
-        "available (bool) if available true or false
-        "requires" (dict) Requirements needed like {"itms": item_name,
-        "min_stats: from player} 
-        "locked_message" (str) reply is requirements are not met
-        "task" (Task) returns task or no task
-        "unlocks" (list) number of options to make task or response available
-        "removes" (list) options to remove responses or tasks
-    player (Player): the player talking to the NPC and their stats.
+        dialogue_options (dict): NPC dialouge optons from a nesed dict and
+            if needed reqiures it changes avalaible therefore all content 
+            within the nested dict is used like items, skills, min_stats, 
+            and level/experience 
+        player (Player): the player talking to the NPC and their stats.
 
     Returns:
         int or None: the number of the recommended option, or None if no
-        option the player can pick would open anything new.
+        option the player can pick would lead to anything new.
     """
     def leads_to_task(start):
+        """
+        Return:
+            the options and tasks from optrion start
+        """
+        
         opened=0
         tasks= 1 if dialogue_options[start].get("task") is not None else 0
         seen={start}
@@ -657,6 +656,10 @@ def talk(player, active_tasks, data):
         player (Player): Player interacting with a NPC and all the stats
         active_tasks(list): a list of tasks currently assigned to a player
         data (dict): data of NPC from a file
+    Side effects:
+        Prints NPC response and task to the console and player status is updated
+        with new task and can also change the unlocking if dialouge for a 
+        character unlocking more of the NPC dict
     """
     
     npcs=list(data["npcs"])
