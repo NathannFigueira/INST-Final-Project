@@ -688,8 +688,7 @@ def craft(player,data):
 
     Side effects:
         Can change players invetory depending on if crafting
-        was successful or not, also updates the points if
-        crafting was failed.
+        was successful or not
 
     """
     item_skill_level = {
