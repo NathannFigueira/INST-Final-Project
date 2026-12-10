@@ -87,11 +87,12 @@ def dialogue_and_choice(dialogue_options,choice,player):
 
 # ------------- Task Completion (Justin) -------------
 
+
 class TaskCompletion:
     """
-    Handle task and mission completion.
+    This is used to handle task and mission completion.
 
-    Checks player requirements, tracks completed missions,
+    It will be something that checks player requirements, tracks completed missions,
     removes required items, and distributes rewards.
     """
 
@@ -99,14 +100,14 @@ class TaskCompletion:
         """Initializes the task completion system."""
         self.completed_tasks = set()
 
-    def complete_task(self, task_name, character, task_requirements, task_rewards):
-        """
-        Will attempt to complete a task based on player requirements.
+    def complete_task(self, task_name, player, task_requirements, task_rewards):
+         """
+        This will attempt to complete a task based on player requirements.
 
         Args:
             task_name (str): Name of the task or mission.
-            character (dict): Dictionary containing player
-                level, skills, and inventory.
+            player (Player): Player object containing level, skill levels,
+                experience, gold, and items.
             task_requirements (dict): Requirements needed to
                 complete the task.
             task_rewards (dict): Rewards received after
@@ -121,36 +122,36 @@ class TaskCompletion:
             and removes required items when necessary.
         """
 
-        # Check if the task was already completed.
+        # Checks if the task was already completed.
         if task_name in self.completed_tasks:
             return False
 
-        # Get player information.
-        level = character.get("level", 0)
-        skills = character.get("skills", {})
-        inventory = character.get("inventory", {})
+        # Gets the player information using Player class attributes.
+        level = player.level
+        skill_levels = player.skill_levels
+        items = player.items
 
-        # Check required player level.
+        # Checks required player level.
         required_level = task_requirements.get("level", 0)
 
         if level < required_level:
             return False
 
-        # Check required skills.
+        # Checks required skills.
         required_skills = task_requirements.get("skills", {})
 
         for skill, amount in required_skills.items():
-            if skills.get(skill, 0) < amount:
+            if skill_levels.get(skill, 0) < amount:
                 return False
 
-        # Check required inventory items.
+        # Checks required inventory items.
         required_items = task_requirements.get("items", {})
 
         for item, amount in required_items.items():
-            if inventory.get(item, 0) < amount:
+            if items.get(item, 0) < amount:
                 return False
 
-        # Check prerequisite missions.
+        # Checks prerequisite missions.
         prerequisites = task_requirements.get(
             "prerequisite_tasks", []
         )
@@ -159,33 +160,29 @@ class TaskCompletion:
             if task not in self.completed_tasks:
                 return False
 
-        # Remove required items if necessary.
+        # Removes required items if necessary.
         if task_requirements.get("consume_items", False):
             for item, amount in required_items.items():
-                inventory[item] -= amount
+                items[item] -= amount
 
-                if inventory[item] == 0:
-                    del inventory[item]
+                if items[item] == 0:
+                    del items[item]
 
-        # Mark the task as completed.
+        # Marks the task as completed.
         self.completed_tasks.add(task_name)
 
-        # Award experience points and gold.
-        character["xp"] = (
-            character.get("xp", 0) + task_rewards.get("xp", 0)
-        )
+        # Then awards experience points and gold.
+        player.xp += task_rewards.get("xp", 0)
+        player.gold += task_rewards.get("gold", 0)
 
-        character["gold"] = (
-            character.get("gold", 0) + task_rewards.get("gold", 0)
-        )
-
-        # Add reward items to the player's inventory.
+        # Finally adds reward items to the player's items.
         reward_items = task_rewards.get("items", {})
 
         for item, amount in reward_items.items():
-            inventory[item] = inventory.get(item, 0) + amount
+            items[item] = items.get(item, 0) + amount
 
         return True
+
         
 # ------------------ Crafting (Akhila) ------------------
     
