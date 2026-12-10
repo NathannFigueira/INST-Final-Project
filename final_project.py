@@ -340,7 +340,7 @@ class Health:
     """
     Stores the player's health and stamina and their maximums.
     Values are always kept between 0 and the maximum. Only this class
-    changes the numbers; everything else goes through apply_changes().
+    changes the numbers; everything else goes through change_health().
     """
 
     def __init__(self, max_health=100, max_stamina=100):
@@ -397,7 +397,7 @@ class Status:
 
         Side effects:
             Updates this Status's effects and states, and changes health
-            and stamina through Health.apply_changes().
+            and stamina through Health.change_health().
         """
         # 1. Save current health, stamina, and effect names
         start_names = set(self.effects) | self.states
@@ -427,7 +427,7 @@ class Status:
         for state in self.states:
             health_total += self.state_rules[state]["health"]
             stamina_total += self.state_rules[state]["stamina"]
-        self.health_obj.apply_changes(health_total, stamina_total)
+        self.health_obj.change_health(health_total, stamina_total)
 
         # 4. Check thresholds (new states only start working next turn)
         for state, rule in self.state_rules.items():
@@ -454,7 +454,7 @@ class Status:
             "stamina_change": self.health_obj.stamina - start_stamina,
             "started": started,
             "ended": ended,
-            "health_zero": self.health_obj.is_dead(),
+            "health_zero": self.health_obj._is_dead(),
         }
 
 # ------------- Character Progression (Kasra) -------------
@@ -816,6 +816,54 @@ def turn_in_tasks(player, active_tasks, tracker, data):
     print("\nTask successfully turned in!")
 
 # show_status (Bohan)
+def show_status(player, active_tasks, data):
+    """
+    Print the player's health, stamina, effects, items, skills, gold
+    and active tasks. Checking status does not use a turn.
+
+    Args:
+        player (Player): the player to show. Uses player.vitals,
+            player.status, player.items, player.skill_levels,
+            player.skill_xp, player.level, player.xp and player.gold.
+        active_tasks (list): tasks the player has picked up but not
+            turned in yet, as names (str) or task dicts.
+        data (dict): all campaign data; uses the XP thresholds in
+            data["skills"] to show how much XP the next level needs.
+
+    Side effects:
+        Prints the status screen.
+    """
+    print(f"\n========== {player.name.upper()} ==========")
+    print(player.vitals)
+    print(f"Level {player.level} | XP {player.xp} | Gold {player.gold}")
+
+    effects = [f"{name} ({info['turns']} turns left)"
+               for name, info in player.status.effects.items()]
+    effects += sorted(player.status.states)
+    print("Effects: " + (", ".join(effects) if effects else "none"))
+
+    print("\nItems:")
+    if not player.items:
+        print("  none")
+    for item, amount in sorted(player.items.items()):
+        print(f"  {item}: {amount}")
+
+    print("\nSkills:")
+    for skill, level in sorted(player.skill_levels.items()):
+        xp = player.skill_xp.get(skill, 0)
+        thresholds = data["skills"].get(skill, [])
+        if level < len(thresholds):
+            print(f"  {skill}: level {level} ({xp}/{thresholds[level]} XP)")
+        else:
+            print(f"  {skill}: level {level} ({xp} XP, max level)")
+
+    print("\nActive tasks:")
+    if not active_tasks:
+        print("  none")
+    for task in active_tasks:
+        name = task.get("name", "Unnamed task") if isinstance(task, dict) else task
+        print(f"  - {name}")
+
 # gather (Kasra)
 def gather(player, data):
     """Let the player pick a place and gather random materials there.
