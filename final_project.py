@@ -657,23 +657,23 @@ def talk(player, active_tasks, data):
         data (dict): data of NPC from a file
     """
     
-    npcs= list(data["npcs"])
+    npcs=list(data["npcs"])
     if not npcs:
         print("There is no one to talk to.")
         return
 
     print("\nWho do you want to talk to?")
-    number = 1
+    number=1
     for npc_id in npcs:
         print(f"\n{number}. {data['npcs'][npc_id].get('name', npc_id)}")
-        number += 1
-    picked=ask_number(": ", len(npcs))
+        number+=1
+    picked= ask_number(": ", len(npcs))
     if picked is None:
         return
 
-    npc=data["npcs"][npcs[picked - 1]]
-    name=npc.get("name", npcs[picked - 1])
-    dialogue=npc["dialogue"]
+    npc= data["npcs"][npcs[picked-1]]
+    name=npc.get("name", npcs[picked-1])
+    dialogue =npc["dialogue"]
     if npc.get("greeting"):
         print(f"\n{name}: {npc['greeting']}")
 
@@ -683,33 +683,41 @@ def talk(player, active_tasks, data):
             print(f"\n{name} has nothing more to say.")
             return
 
-        suggestion= suggest_option(dialogue, player)
+        suggestion=suggest_option(dialogue, player)
         print()
         number=1
         for key in shown:
-            line = f"\n{number}. {dialogue[key]['text']}"
-            missing=incomplete_requirements(dialogue[key],player)
+            line= f"\n{number}. {dialogue[key]['text']}"
+            missing=incomplete_requirements(dialogue[key], player)
             if missing:
-                line += f"\n[needs: {', '.join(missing)}]"
+                line+= f"\n[needs: {', '.join(missing)}]"
             if key==suggestion:
                 line+= "  (end)"
             print(line)
             number+= 1
         if suggestion is not None:
-            print("  (end) = likely to open up new conversation")
+            print("  (Option) likely to open up new conversation")
 
         picked=ask_number("Say: ", len(shown))
         if picked is None:
             print(f"You end the conversation with {name}.")
             return
 
-        response, task =dialogue_and_choice(dialogue, shown[picked - 1], player)
+        chosen_key=shown[picked-1]
+        response, task =dialogue_and_choice(dialogue, chosen_key, player)
         print(f"\n{name}: {response}")
-        if task is not None and task not in active_tasks:
-            active_tasks.append(task)
-            label = task.get("name", task) if isinstance(task, dict) else task
-            print(f"  New task: {label}")
 
+        if task is not None:
+            dialogue[chosen_key]["available"] = False
+            if task not in active_tasks:
+                active_tasks.append(task)
+                if isinstance(task, dict):
+                    label= task.get("name", task)
+                else:
+                    label=task
+                print(f"New task: {label}")
+            print("\nYou head off to get started. (Use 'Turn in task' when you're done.)")
+            return
 # craft (Akhila)
 
 def turn_in_tasks(player, active_tasks, tracker, data):
@@ -856,9 +864,9 @@ def show_status(player, active_tasks, data):
         xp = player.skill_xp.get(skill, 0)
         thresholds = data["skills"].get(skill, [])
         if level < len(thresholds):
-            print(f"  {skill}: level {level} ({xp}/{thresholds[level]} XP)")
+            print(f"\t{skill}: level {level} ({xp}/{thresholds[level]} XP)")
         else:
-            print(f"  {skill}: level {level} ({xp} XP, max level)")
+            print(f"\t{skill}: level {level} ({xp} XP, max level)")
 
     print("\nActive tasks:")
     if not active_tasks:
