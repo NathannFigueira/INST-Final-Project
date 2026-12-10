@@ -321,7 +321,7 @@ if __name__ == "__main__":
     print(success)  
 
 # ------------- Player status and health (Bohan) -------------
-import json;
+
 def load_player(path):
     """
     Load effect and state rules from the data file.
