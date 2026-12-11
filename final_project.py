@@ -711,7 +711,7 @@ def craft(player,data):
     and check if it passes the requiremnts given
 
     Args:
-        player- checks invetory and crafting skill
+        player(Player)- checks invetory and crafting skill
         data(dict)- data used to check crafting experience
 
     Returns:
@@ -722,48 +722,11 @@ def craft(player,data):
         was successful or not
 
     """
-    item_skill_level = {
-        "sword": 4,
-        "axe": 2,
-        "hammer": 3,
-        "bomb": 6
-    }
+    item_skill_level = data["recipes"]["skill_levels"]
+    item_materials = data["recipes"]["materials"]
 
-    material_metal = {
-        "sword": 3,
-        "axe": 2,
-        "hammer": 4,
-        "bomb": 1
-    }
-
-    material_leather = {
-        "sword": 0,
-        "axe": 1,
-        "hammer": 0,
-        "bomb": 2
-    }
-
-    material_stone = {
-        "sword": 1,
-        "axe": 2,
-        "hammer": 2,
-        "bomb": 3
-    }
-    material_wood = {
-        "sword": 0,
-        "axe": 2,
-        "hammer": 2,
-        "bomb": 1
-    }
-
-    item_materials = [
-        ("metal", material_metal),
-        ("leather", material_leather),
-        ("stone", material_stone),
-        ("wood", material_wood)
-    ]
-    
     recipes = list(item_skill_level.keys())
+    
     print("\nWhat would you like to craft?")
     print("1. Craft a weapon")
     print("2. Check required materials")
@@ -776,10 +739,11 @@ def craft(player,data):
     if picked == 2:
         print("\nWhich weapon would you like to check?")
 
-        for item in recipes:
-            print(item.title())
-        check = ask_number("Choose a weapon (1-4): ", 4)
-
+        for number, item in enumerate(recipes, 1):
+            print(str(number) + ". " + item.title())
+            
+        check = ask_number("Choose a weapon: ", len(recipes))
+        
         if check is None:
             return
 
@@ -789,11 +753,11 @@ def craft(player,data):
 
     print("\nWhat would you like to craft?")
 
-    for item in recipes:
-        print(item.title())
+    for number, item in enumerate(recipes, 1):
+        print(str(number) + ". " + item.title())
 
-    two_picked = ask_number("Choose a weapon (select 1-4): ", len(recipes))
-
+    two_picked = ask_number("Choose a weapon (number in list): ", len(recipes))
+    
     if two_picked is None:
         return
 
@@ -810,7 +774,8 @@ def craft(player,data):
 
     if success:
         print("\nYou successfully crafted a " + item_desired + "!")
-        award_skill_xp(player, "crafting", 10, data)
+        xp_amount = data["recipes"]["xp"][item_desired]
+        award_skill_xp(player, "crafting", xp_amount, data)
 
     else:
         print("\nYou cannot craft this item.")
