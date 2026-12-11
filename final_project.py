@@ -29,7 +29,7 @@ def incomplete_requirements(option, player):
     missing+=[f"{stat} {minimum}"
                 for stat, minimum in needs.get("min_stats", {}).items()
                 if player.stats.get(stat, 0)< minimum]
-    if player.level<needs.get("level", 0):
+    if player.level < needs.get("level", 0):
         missing.append(f"level {needs['level']}")
     return missing
 
@@ -99,6 +99,10 @@ def suggest_option(dialogue_options, player):
     """
     def leads_to_task(start):
         """
+        Counts locked dialogue options and tasks that can be unlocked
+        Args:
+            start: key from dialogue options to start looking through anything
+            that needs to be unlocked or can lead to a task
         Return:
             the options and tasks from optrion start
         """
