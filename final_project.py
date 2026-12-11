@@ -1048,8 +1048,13 @@ def game_loop(player, data):
             return
         
         
-if __name__ == '__main__':
+        
+def main():
+    """Load the demo campaign, create the player, and run the game."""
     data = load_campaign("campaigns/demo/")
     player = choose_role(data["classes"], data["effects"])
-    game_loop(player, data)
+    game_loop(player, data) 
+    
+if __name__ == '__main__':
+    main()
         
