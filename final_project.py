@@ -106,7 +106,7 @@ def suggest_option(dialogue_options, player):
         Return:
             the options and tasks from optrion start
         """
-        
+
         opened=0
         tasks= 1 if dialogue_options[start].get("task") is not None else 0
         seen={start}
