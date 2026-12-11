@@ -272,6 +272,37 @@ def crafting(skill_level, items, item_desired, item_skill_level, item_material):
                 
     return True
 
+
+def plan_crafting(player, item_desired, item_materials):
+    """
+    Checks if items are enough to craft
+
+    Args:
+        player(Player)- checking player materials
+        item_desired(str)- item wanted by plater
+        item_materials(list)- what is still needed to craft
+
+    """
+
+    needed_materials = []
+
+    for material, requirements in item_materials:
+        
+        requiremnt = requirements[item_desired]
+        player_owed = player.items.get(material, 0)
+        missing = requiremnt - player_owed
+
+        if missing > 0:
+            needed_materials.append((material, missing))
+
+    if len(needed_materials) == 0:
+        print("You are ready to craft")
+        
+    else:
+        print("You are missing:")
+        for material, amount in needed_materials:
+            print(str(amount) + " more " + material)
+
 # ------------- Player status and health (Bohan) -------------
 
 def load_player(path):
