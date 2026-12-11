@@ -284,12 +284,17 @@ def crafting(skill_level, items, item_desired, item_skill_level, item_material, 
 
 def plan_crafting(player, item_desired, item_materials):
     """
-    Checks if items are enough to craft
+    Checks if items are enough to craft and lets player
+    know what items are missing to craft specific item
 
     Args:
         player(Player)- checking player materials
         item_desired(str)- item wanted by plater
         item_materials(list)- what is still needed to craft
+
+    Side Effects:
+        Lets player know if they are ready to craft or 
+        are missing specifc materials
 
     """
 
