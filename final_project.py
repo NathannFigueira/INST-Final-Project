@@ -765,13 +765,36 @@ def craft(player,data):
     
     recipes = list(item_skill_level.keys())
     print("\nWhat would you like to craft?")
+    print("1. Craft a weapon")
+    print("2. Check required materials")
+
+    picked = ask_number("Choose an option (1-2): ", 2)
+
+    if picked is None:
+        return
+
+    if picked == 2:
+        print("\nWhich weapon would you like to check?")
+
+        for item in recipes:
+            print(item.title())
+        check = ask_number("Choose a weapon (1-4): ", 4))
+
+        if check is None:
+            return
+
+        item_desired = recipes[check - 1]
+        plan_crafting(player, item_desired, item_materials)
+        return
+
+    print("\nWhat would you like to craft?")
 
     for item in recipes:
         print(item.title())
 
-    picked = ask_number("Choose a weapon (select 1-4): ", len(recipes))
+    two_picked = ask_number("Choose a weapon (select 1-4): ", len(recipes))
 
-    if picked is None:
+    if two_picked is None:
         return
 
     item_desired = recipes[picked - 1]
