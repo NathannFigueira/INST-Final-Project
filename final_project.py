@@ -265,13 +265,13 @@ def crafting(skill_level, items, item_desired, item_skill_level, item_material, 
         return False
     
     for material, requirments in item_material:
-        amount_needed = requirements[item_desired] * amount
+        amount_needed = requirments[item_desired] * amount
         
         if items.get(material, 0) < amount_needed:
             return False
     
     for material, requirments in item_material:
-        amount_needed = requirements[item_desired] * amount
+        amount_needed = requirments[item_desired] * amount
         if amount_needed > 0:
             items[material] -= amount_needed
             if items[material] == 0:
