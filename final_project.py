@@ -778,7 +778,7 @@ def craft(player,data):
 
         for item in recipes:
             print(item.title())
-        check = ask_number("Choose a weapon (1-4): ", 4))
+        check = ask_number("Choose a weapon (1-4): ", 4)
 
         if check is None:
             return
@@ -797,7 +797,7 @@ def craft(player,data):
     if two_picked is None:
         return
 
-    item_desired = recipes[picked - 1]
+    item_desired = recipes[two_picked - 1]
     skill_level = player.skill_levels.get("crafting", 1)
 
     success = crafting(
