@@ -231,7 +231,6 @@ class TaskCompletion:
 # ------------------ Crafting (Akhila) ------------------
     
 def crafting(skill_level, items, item_desired, item_skill_level, item_material):
-    
     """
     Checks if the player has enough skill level and points to craft new objects,
     weapons, and survival necessities, and adds them to their inventory to 
@@ -243,7 +242,7 @@ def crafting(skill_level, items, item_desired, item_skill_level, item_material):
         items (dict)- items a player has and the material
         item_desired(string)- name of item wanted
         item_skill_level(dict)- skill level needed to start crafting
-        item_material(dict)- material needed for each craft
+        item_material(list)- material needed for each craft
 
     Returns:
         Boolean- True if the crafting was successful and false if the craft 
@@ -251,14 +250,14 @@ def crafting(skill_level, items, item_desired, item_skill_level, item_material):
 
     Side effects:
         Adds or removes items from the dictionary if the player was 
-        able to gain or use any item and it's materials"""
+        able to gain or use any item and it's materials
+
+    """
     
     if item_desired not in item_skill_level:
         return False
     
     if skill_level < item_skill_level[item_desired]:
-        if skill_level > 0:
-            skill_level -= 1
         return False
     
     for material, requirments in item_material:
@@ -266,67 +265,47 @@ def crafting(skill_level, items, item_desired, item_skill_level, item_material):
             return False
     
     for material, requirments in item_material:
-        items[material] -= requirments[item_desired]
+        if requirments[item_desired] > 0:
+            items[material] -= requirments[item_desired]
 
-        if items[material] == 0:
-            del items[material]
+            if items[material] == 0:
+                del items[material]
 
 
     items[item_desired] = items.get(item_desired,0) + 1
                 
     return True
 
-if __name__ == "__main__":
 
-    item_skill_level = {
-        "sword": 4,
-        "axe": 2,
-        "hammer": 3,
-        "bomb": 6
-    }
+def plan_crafting(player, item_desired, item_materials):
+    """
+    Checks if items are enough to craft
 
-    material_metal = {
-        "sword": 3,
-        "axe": 2,
-        "hammer": 4,
-        "bomb": 1
-    }
+    Args:
+        player(Player)- checking player materials
+        item_desired(str)- item wanted by plater
+        item_materials(list)- what is still needed to craft
 
-    material_leather = {
-        "sword": 0,
-        "axe": 1,
-        "hammer": 0,
-        "bomb": 2
-    }
+    """
 
-    material_stone = {
-        "sword": 1,
-        "axe": 2,
-        "hammer": 2,
-        "bomb": 3
-    }
-    material_wood = {
-        "sword": 0,
-        "axe": 2,
-        "hammer": 2,
-        "bomb": 1
-    }
+    needed_materials = []
 
-    item_materials = [
-        ("metal", material_metal),
-        ("leather", material_leather),
-        ("stone", material_stone),
-        ("wood", material_wood)
-    ]
+    for material, requirements in item_materials:
+        
+        requiremnt = requirements[item_desired]
+        player_owed = player.items.get(material, 0)
+        missing = requiremnt - player_owed
 
-    skill_level = 3
-    
-    items = {"wood": 3,"stone": 3, "metal": 4, "leather": 2}
+        if missing > 0:
+            needed_materials.append((material, missing))
 
-    success = crafting(skill_level, items, "sword", 
-                       item_skill_level, item_materials)
-    
-    print(success)  
+    if len(needed_materials) == 0:
+        print("You are ready to craft")
+        
+    else:
+        print("You are missing:")
+        for material, amount in needed_materials:
+            print(str(amount) + " more " + material)
 
 # ------------- Player status and health (Bohan) -------------
 
@@ -728,7 +707,84 @@ def talk(player, active_tasks, data):
                 print(f"New task: {label}")
             print("\nYou head off to get started. (Use ' 4. Turn in task' when you're done.)")
             return
-# craft (Akhila)
+
+#craft (Akhila)
+def craft(player,data):
+    """
+    Allows player to craft a new weapon through the recipe
+    and check if it passes the requiremnts given
+
+    Args:
+        player(Player)- checks invetory and crafting skill
+        data(dict)- data used to check crafting experience
+
+    Returns:
+        None
+
+    Side effects:
+        Can change players invetory depending on if crafting
+        was successful or not
+
+    """
+    item_skill_level = data["recipes"]["skill_levels"]
+    item_materials = data["recipes"]["materials"]
+
+    recipes = list(item_skill_level.keys())
+    
+    print("\nWhat would you like to craft?")
+    print("1. Craft a weapon")
+    print("2. Check required materials")
+
+    picked = ask_number("Choose an option (1-2): ", 2)
+
+    if picked is None:
+        return
+
+    if picked == 2:
+        print("\nWhich weapon would you like to check?")
+
+        for number, item in enumerate(recipes, 1):
+            print(str(number) + ". " + item.title())
+            
+        check = ask_number("Choose a weapon: ", len(recipes))
+        
+        if check is None:
+            return
+
+        item_desired = recipes[check - 1]
+        plan_crafting(player, item_desired, item_materials)
+        return
+
+    print("\nWhat would you like to craft?")
+
+    for number, item in enumerate(recipes, 1):
+        print(str(number) + ". " + item.title())
+
+    two_picked = ask_number("Choose a weapon (number in list): ", len(recipes))
+    
+    if two_picked is None:
+        return
+
+    item_desired = recipes[two_picked - 1]
+    skill_level = player.skill_levels.get("crafting", 1)
+
+    success = crafting(
+        skill_level,
+        player.items,
+        item_desired,
+        item_skill_level,
+        item_materials
+    )
+
+    if success:
+        print("\nYou successfully crafted a " + item_desired + "!")
+        xp_amount = data["recipes"]["xp"][item_desired]
+        award_skill_xp(player, "crafting", xp_amount, data)
+
+    else:
+        print("\nYou cannot craft this item.")
+        print("Check your crafting level and materials.")
+
 
 def turn_in_tasks(player, active_tasks, tracker, data):
     """
