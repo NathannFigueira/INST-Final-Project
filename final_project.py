@@ -770,6 +770,9 @@ def craft(player,data):
         return
 
     item_desired = recipes[two_picked - 1]
+    amount = ask_number("How many would you like to craft:", 10)
+    if amount is None:
+        return
     skill_level = player.skill_levels.get("crafting", 1)
 
     success = crafting(
@@ -777,12 +780,13 @@ def craft(player,data):
         player.items,
         item_desired,
         item_skill_level,
-        item_materials
+        item_materials,
+        amount=amount
     )
 
     if success:
-        print("\nYou successfully crafted a " + item_desired + "!")
-        xp_amount = data["recipes"]["xp"][item_desired]
+        print("\nYou successfully crafted " + str(amount) + " " + item_desired + "!")
+        xp_amount = data["recipes"]["xp"][item_desired] * amount
         award_skill_xp(player, "crafting", xp_amount, data)
 
     else:
