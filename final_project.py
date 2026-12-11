@@ -299,11 +299,10 @@ def plan_crafting(player, item_desired, item_materials):
         if missing > 0:
             needed_materials.append((material, missing))
 
-    if len(needed_materials) == 0:
-        print("You are ready to craft")
+    status = "You are ready to craft" if not needed_materials else "You are missing:"
+    print(status)
         
-    else:
-        print("You are missing:")
+    if needed_materials:
         for material, amount in needed_materials:
             print(str(amount) + " more " + material)
 
