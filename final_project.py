@@ -5,6 +5,10 @@ import random
 def incomplete_requirements(option, player):
     """
     Everything a player is still missing to pick a dialogue option.
+    
+    Author: Nathan Figueira
+    Technique: comprehensions or generator expressions
+    
     Args:
         option (dict): dict of dialogue options from json file
                 "items" (dict): item name and amount needed
@@ -36,6 +40,9 @@ def incomplete_requirements(option, player):
 def dialogue_and_choice(dialogue_options,choice,player):
     """
     Decision making and processing for players interaction and conversation
+    
+    Author: Nathan Figueira
+    Technique: none
     
     Parameters:
         dialogue_options (dict): Nested dict of dialogue choices from NPCS
@@ -85,6 +92,9 @@ def suggest_option(dialogue_options, player):
     """
     Recommend the dialogue option that unlocks more responses or leads to task
     and only if you are able to.
+    
+    Author: Nathan Figueira
+    Technique: use of a key function with max()
 
     Args:
         dialogue_options (dict): NPC dialouge optons from a nesed dict and
@@ -100,6 +110,10 @@ def suggest_option(dialogue_options, player):
     def leads_to_task(start):
         """
         Counts locked dialogue options and tasks that can be unlocked
+        
+        Author: Nathan Figueira
+        Technique: none
+        
         Args:
             start: key from dialogue options to start looking through anything
             that needs to be unlocked or can lead to a task
@@ -145,18 +159,28 @@ def suggest_option(dialogue_options, player):
 class TaskCompletion:
     """
     This will handle task and mission completion.
+    
+    Author: Justin Cunningham
+    Technique: none
 
     It checks player requirements, tracks completed missions,
     removes required items, and distributes rewards.
     """
 
     def __init__(self):
-        """Initializes the task completion system."""
+        """Initializes the task completion system.
+        
+        Author: Justin Cunningham
+        Technique: none
+        """
         self.completed_tasks = set()
 
     def complete_task(self, task_name, player, task_requirements, task_rewards):
         """
         It will attempt to complete a task based on player requirements.
+        
+        Author: Justin Cunningham
+        Technique: set operations
 
         Args:
             task_name (str): Name of the task or mission.
@@ -236,6 +260,9 @@ def crafting(skill_level, items, item_desired, item_skill_level, item_material, 
     weapons, and survival necessities, and adds them to their inventory to 
     be used in the game. Ensures player has right amount of materials to 
     build the items they need to level up.
+    
+    Author: Akhila Bhuvanagiri
+    Technique: optional parameters
 
     Args:
         skill_level (int)- current skill level
@@ -286,6 +313,9 @@ def plan_crafting(player, item_desired, item_materials):
     """
     Checks if items are enough to craft and lets player
     know what items are missing to craft specific item
+    
+    Author: Akhila Bhuvanagiri
+    Technique: conditional expressions
 
     Args:
         player(Player)- checking player materials
@@ -321,6 +351,9 @@ def plan_crafting(player, item_desired, item_materials):
 def load_player(path):
     """
     Load effect and state rules from the data file.
+    
+    Author: Bohan Ma
+    Technique: none
 
     Args:
         path (str): path to a JSON file with an "effects" dict and a
@@ -337,18 +370,61 @@ class Health:
     Stores the player's health and stamina and their maximums.
     Values are always kept between 0 and the maximum. Only this class
     changes the numbers; everything else goes through change_health().
+    
+    Author: Bohan Ma
+    Technique: none
     """
 
     def __init__(self, max_health=100, max_stamina=100):
+        """Create a Health tracker that starts at full health and stamina.
+
+        Author: Bohan Ma
+        Technique: none
+
+        Args:
+            max_health (int): the most health the player can have.
+            max_stamina (int): the most stamina the player can have.
+        """
+        
         self.max_health = max_health
         self.max_stamina = max_stamina
         self.health = max_health
         self.stamina = max_stamina
 
     def current(self, value, maximum):
+        """Keep a value between 0 and its maximum.
+
+        Author: Bohan Ma
+        Technique: none
+
+        Args:
+            value (int): the value to limit.
+            maximum (int): the highest value allowed.
+
+        Returns:
+            int: value, raised to 0 or lowered to maximum if needed.
+        """
         return max(0, min(value, maximum))
 
     def change_health(self, health_change = 0, stamina_change = 0):
+        """Change health and stamina, keeping both within their limits.
+
+        Author: Bohan Ma
+        Technique: none
+
+        Args:
+            health_change (int): amount to add to health (negative to
+                remove).
+            stamina_change (int): amount to add to stamina (negative to
+                remove).
+
+        Returns:
+            tuple of (int, int): how much health and stamina actually
+            changed after limits were applied.
+
+        Side effects:
+            Updates self.health and self.stamina.
+        """
         old_health = self.health
         old_stamina = self.stamina
         self.health = self.current(self.health + health_change, self.max_health)
@@ -356,9 +432,25 @@ class Health:
         return self.health - old_health, self.stamina - old_stamina
 
     def _is_dead(self):
+        """Check whether health has reached 0.
+
+        Author: Bohan Ma
+        Technique: none
+
+        Returns:
+            bool: True if health is 0, otherwise False.
+        """
         return self.health ==0
 
     def __str__(self):
+        """Show health and stamina as text, like "HP 80/90 | Stamina 50/100".
+
+        Author: Bohan Ma
+        Technique: magic methods other than __init__()
+
+        Returns:
+            str: the player's current and maximum health and stamina.
+        """
         return (f"HP {self.health}/{self.max_health} | "
                 f"Stamina {self.stamina}/{self.max_stamina}")
 
@@ -367,9 +459,23 @@ class Status:
     Tracks every buff/debuff and state on the player (poisoned, exhausted...).
     Holds a Health object and changes it only through Health's methods.
     All effects and thresholds come from the data file.
+    
+    Author: Bohan Ma
+    Technique: none
     """
 
     def __init__ (self, health_obj, data):
+        """Create a Status tracker for a player's effects and states.
+
+        Author: Bohan Ma
+        Technique: none
+
+        Args:
+            health_obj (Health): the player's Health object, changed only
+                through its methods.
+            data (dict): effect and state rules, with "effects" and
+                "states" dicts from the effects data file.
+        """
         self.health_obj = health_obj
         self.effect_rules = data["effects"]
         self.state_rules = data["states"]
@@ -379,6 +485,9 @@ class Status:
     def take_turn(self, new_effects):
         """
         Run one turn of effects.
+        
+        Author: Bohan Ma
+        Technique: composition of two custom classes
 
         Args:
             new_effects (list of str): names of the effects caused by this
@@ -454,6 +563,10 @@ class Status:
 
 class Player:
     """A player character in the game.
+    
+    Author: Kasra Pourreza-Djourshari
+    Technique: none
+
 
     Built from a role's starting data in the campaign's classes data
     file. Holds everything the game's mechanics read and update.
@@ -490,6 +603,10 @@ class Player:
 def character_progression(player, skill_name,xp_amount, skill_xp_needed):
     """Handles how a player gains experience in a skill and levels up that
     skill when enough experience is earned.
+    
+    Author: Kasra Pourreza-Djourshari
+    Technique: none
+
 
     Args:
         player (Player): the player whose skill is being trained.
@@ -534,6 +651,10 @@ def character_progression(player, skill_name,xp_amount, skill_xp_needed):
 
 def choose_role(class_data, effect_data):
     """Let the player pick a role and name, then build their Player.
+    
+    Author: Kasra Pourreza-Djourshari
+    Technique: f-strings containing expressions
+
 
     Shows a numbered list of every role in class_data, then asks the
     player to enter a number until they choose a valid one. Then asks
@@ -581,6 +702,10 @@ def choose_role(class_data, effect_data):
 
 def load_campaign(folder):
     """Load every data file in a campaign folder into one dict.
+    
+    Author: Kasra Pourreza-Djourshari
+    Technique: use of json.load()
+
 
     Args:
         folder (str): path to the campaign folder, ending in "/",
@@ -607,7 +732,22 @@ def load_campaign(folder):
     return data
 
 def ask_number(prompt, highest_num):
-    """Ask for a number from 1 to highest. Returns None if blank."""
+    """Ask for a number from 1 to highest. Returns None if blank.
+    
+    Author: Kasra Pourreza-Djourshari
+    Technique: none
+    
+    Args:
+        prompt (str): the text shown before the player types.
+        highest_num (int): the largest valid choice.
+
+    Returns:
+        int or None: the number the player chose, or None if they
+        pressed Enter without typing anything.
+
+    Side effects:
+        Reads input and prints an error message for invalid input.
+    """
     while True:
         answer = input(prompt).strip()
         if answer == "":
@@ -618,6 +758,9 @@ def ask_number(prompt, highest_num):
         
 def award_skill_xp(player, skill, amount, data):
     """Give the player XP in a skill and print any level-ups.
+    
+    Author: Kasra Pourreza-Djourshari
+    Technique: none
 
     Args:
         player (Player): the player earning XP.
@@ -644,6 +787,10 @@ def award_skill_xp(player, skill, amount, data):
 def talk(player, active_tasks, data):
     """
     Start a conversation with a NPC
+    
+    Author: Nathan Figueira
+    Technique: none
+    
     Args:
         player (Player): Player interacting with a NPC and all the stats
         active_tasks(list): a list of tasks currently assigned to a player
@@ -722,6 +869,9 @@ def craft(player,data):
     """
     Allows player to craft a new weapon through the recipe
     and check if it passes the requiremnts given
+    
+    Author: Akhila Bhuvanagiri
+    Technique: none
 
     Args:
         player(Player)- checks invetory and crafting skill
@@ -802,6 +952,9 @@ def craft(player,data):
 def turn_in_tasks(player, active_tasks, tracker, data):
     """
     turn in completed tasks and receive rewards
+    
+    Author: Justin Cunningham
+    Technique: sequence unpacking
 
     Args:
         player (Player): Player object containing player
@@ -957,6 +1110,9 @@ def show_status(player, active_tasks, data):
 # gather (Kasra)
 def gather(player, data):
     """Let the player pick a place and gather random materials there.
+    
+    Author: Kasra Pourreza-Djourshari
+    Technique: none
 
     Shows a numbered list of places from the gather data file. For each
     material at the chosen place, rolls against its chance to decide
@@ -1008,6 +1164,9 @@ def gather(player, data):
         
 def game_loop(player, data):
     """Run the game until the player quits, dies, or wins.
+    
+    Author: Kasra Pourreza-Djourshari
+    Technique: none
 
     Each turn shows the menu, runs the action the player picks, then
     runs one turn of effects. Checking status does not use a turn.
